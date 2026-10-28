@@ -8,6 +8,7 @@
   - [AX.25/APRS](AX25)
 - [Packets](Packets)
 - [Arduino API](Arduino)
+- [Memory usage](Memory)
 - [Command line tool](Command-Line)
 - [Tests](Testing)
 - [Design](Design)
