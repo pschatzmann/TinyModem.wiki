@@ -11,8 +11,9 @@ Each modem type has the same set of classes:
 | [PSK](PSK) | `PSKConfig` | `PSKEncoder` | `PSKDecoder` | `PSKStream` | `PSKStreamRTOS` |
 | [OFDM](OFDM) | `OFDMConfig` | `OFDMEncoder` | `OFDMDecoder` | `OFDMStream` | `OFDMStreamRTOS` |
 | [AX.25](AX25) | `AX25Config` | `AX25Encoder` | `AX25Decoder` | `AX25Stream` | `AX25StreamRTOS` |
+| [ggwave](ggwave) | `GGWaveConfig` | `GGWaveEncoder` | `GGWaveDecoder` | `GGWaveStream` | `GGWaveStreamRTOS` |
 
-- **Configuration**: extends the AudioTools `AudioInfo` (`sample_rate`, `channels`, `bits_per_sample`). `setMode()` selects a predefined mode (e.g. `"1200"`, `"mfsk16"`, `"psk31"`, `"ofdm32"`, `"aprs"`): call it first and then change individual fields. The default sample rate is 48000 Hz.
+- **Configuration**: extends the AudioTools `AudioInfo` (`sample_rate`, `channels`, `bits_per_sample`). `setMode()` selects a predefined mode (e.g. `"1200"`, `"mfsk16"`, `"psk31"`, `"ofdm32"`, `"aprs"`, `"ggwave-fast"`): call it first and then change individual fields. The default sample rate is 48000 Hz.
 - **Encoder**: converts the written data into 16-bit PCM audio. An AudioTools `AudioEncoder` (base class `ModemEncoder`).
 - **Decoder**: converts PCM audio (8, 16 or 32 bit, 1 to 8 channels) into data. An AudioTools `AudioDecoder` (base class `ModemDecoder`).
 - **Stream**: an Arduino `Stream` with both: `print()` transmits, `read()` receives (template `BasicModemStream`).
@@ -26,6 +27,7 @@ In addition:
 | `AX25Frame` | Conversion between AX.25 frames, the text format and KISS |
 | `FSKToneGenerator` | Default tone generator of the FSK, MFSK and AX.25 encoders, see [tone generator](#tone-generator) |
 | `Varicode` | The PSK31 Varicode |
+| `GGWaveRS` | Reed-Solomon code with lengths defined at runtime, as used by ggwave |
 
 ## Audio hardware
 
@@ -49,7 +51,7 @@ ModemStream modem(i2s, RX_MODE);         // one stream: TX_MODE, RX_MODE or RXTX
 ```
 
 - `begin(cfg, rx_buffer_size)` starts the modem. The input is only read while less than `rx_buffer_size` decoded bytes (default 256) are waiting to be read. Decoded data is never dropped.
-- `write()` / `print()` modulate the data. `flush()` ends the transmission (OFDM: sends the collected frame).
+- `write()` / `print()` modulate the data. `flush()` ends the transmission (OFDM: sends the collected frame, ggwave: sends the collected message).
 - `available()`, `read()` and `peek()` read the input stream and decode it in the calling task. Call one of them regularly in `loop()`. The decoding processes a block of audio at a time, which blocks `loop()` for a moment: use the RTOS version if that's a problem.
 - `setStatusOutput(Serial)` prints the `### CARRIER` / `### NOCARRIER` messages.
 - `getEncoder()` and `getDecoder()` give access to the codecs.
@@ -103,7 +105,7 @@ void loop() {
 }
 ```
 
-`endTransmission(silence_samples)` ends a transmission (FSK: trailer bits, MFSK: end marker, PSK: postamble, OFDM: sends the frame, AX.25: tail flags). `writeIdle(n)` sends an idle signal where the modem has one (FSK: mark tone, PSK: phase reversals, AX.25: flags), and `writeSilence(n)` / `writeTone(freq, n)` write raw audio.
+`endTransmission(silence_samples)` ends a transmission (FSK: trailer bits, MFSK: end marker, PSK: postamble, OFDM: sends the frame, AX.25: tail flags, ggwave: sends the message). `writeIdle(n)` sends an idle signal where the modem has one (FSK: mark tone, PSK: phase reversals, AX.25: flags), and `writeSilence(n)` / `writeTone(freq, n)` write raw audio.
 
 ### Receive
 
@@ -136,7 +138,7 @@ FSKEncoder encoder;
 encoder.setGenerator(sine);
 ```
 
-With a stream, use `modem.getEncoder().setGenerator(sine)`. The generator must switch the frequency immediately and keep the phase continuous in `setFrequency()`. That's the case for `FastIntSineGenerator` (recommended for MCUs without an FPU, like the RP2040). `FloatSineGenerator` and `FastSineGenerator` reset the phase, and `SineFromTable` only changes the frequency at the end of a cycle, so they don't work. The generator should produce full scale: the encoder applies the volume and writes silence itself. PSK and OFDM generate their signal themselves.
+With a stream, use `modem.getEncoder().setGenerator(sine)`. The generator must switch the frequency immediately and keep the phase continuous in `setFrequency()`. That's the case for `FastIntSineGenerator` (recommended for MCUs without an FPU, like the RP2040). `FloatSineGenerator` and `FastSineGenerator` reset the phase, and `SineFromTable` only changes the frequency at the end of a cycle, so they don't work. The generator should produce full scale: the encoder applies the volume and writes silence itself. PSK, OFDM and ggwave generate their signal themselves.
 
 ## Memory and CPU
 
@@ -147,10 +149,11 @@ With a stream, use `modem.getEncoder().setGenerator(sine)`. The generator must s
 | PSK | 3 symbols of samples: 3 KB (`psk31`), 0.2 KB (`psk500`) |
 | OFDM | 6.6 KB (`ofdm32`) |
 | AX.25 | less than 1 KB |
+| ggwave | 23 KB at 24000 Hz (DT: 12.5 KB). ggwave needs at least 12000 Hz |
 
-The memory grows with the sample rate: use the lowest sample rate your hardware and the mode support. The encoders need less than 1 KB (OFDM: 1 KB for the DFT tables and the frame of 512 bytes). The RTOS streams need a task stack (8 KB by default) in addition, and packets about 650 bytes of stack.
+The memory grows with the sample rate: use the lowest sample rate your hardware and the mode support. The encoders need less than 1 KB (OFDM: 1 KB for the DFT tables and the frame of 512 bytes, ggwave: 4 KB at 24000 Hz for the sine table). The RTOS streams need a task stack (8 KB by default) in addition, and packets about 650 bytes of stack.
 
-Decoding speed on a PC at 8000 Hz (× real time): FSK 1200 1000, `mfsk16` 1100, `mfsk64` 300, `psk125` 5500, `ofdm32` 1600, `aprs` 5600. A microcontroller is much slower: run the [benchmark](https://github.com/pschatzmann/TinyModem/tree/main/examples/benchmark) example, which measures the modems on your board. Use a recent version of the arduino-audio-tools: older versions compute double precision `sin()`/`cos()` in the Goertzel filter for each block, which is slow on MCUs without a double precision FPU (FSK, MFSK).
+Decoding speed on a PC at 8000 Hz (× real time): FSK 1200 1000, `mfsk16` 1100, `mfsk64` 300, `psk125` 5500, `ofdm32` 1600, `aprs` 5600. ggwave is much slower: `ggwave-fast` 79 at 24000 Hz. A microcontroller is much slower: run the [benchmark](https://github.com/pschatzmann/TinyModem/tree/main/examples/benchmark) example, which measures the modems on your board. Use a recent version of the arduino-audio-tools: older versions compute double precision `sin()`/`cos()` in the Goertzel filter for each block, which is slow on MCUs without a double precision FPU (FSK, MFSK).
 
 The library needs `float` math and `vsnprintf` with `%f` support (for the status messages). It compiles for ESP32 and RP2040, but it hasn't been tested on real hardware yet. AVR boards don't have enough RAM.
 
@@ -160,6 +163,7 @@ The library needs `float` math and `vsnprintf` with `%f` support (for the status
 - **Nothing is received**: activate the status output with `setStatusOutput(Serial)`. If you never see `### CARRIER`, check the input channel: many I2S microphones deliver the signal on only one channel, so try `cfg.channel = 1`. Check that the sample rate in `cfg` matches the real sample rate of your audio input, and that both sides use the same mode.
 - **Wrong or missing characters**: the `ampl=` value of the status messages shows the input level (1.0 = full scale). Values below about 0.01 are too weak, values close to 1.0 may be clipped: adjust the volume on the transmitting side. Use a more robust modem (MFSK) or [packets](Packets).
 - **OFDM doesn't work over the air**: OFDM needs a good signal and closely matching clocks (±0.2%). Try MFSK.
+- **ggwave: `begin()` returns false at 44100 Hz**: the sample rate must be a multiple of 187.5 Hz, e.g. 48000 or 24000 Hz.
 - **Data is lost while receiving**: the decoder must get the audio in real time. Call `available()` or `read()` often enough, or use the RTOS version of the stream. Check the speed with the benchmark example.
 - **RP2040 compile error "select Tools > Operating System > FreeRTOS SMP"**: the RTOS streams need FreeRTOS, see above. The other classes don't.
 
@@ -172,5 +176,7 @@ The library needs `float` math and `vsnprintf` with `%f` support (for the status
 - [modem-stream](https://github.com/pschatzmann/TinyModem/tree/main/examples/modem-stream): serial over audio with `ModemStream`.
 - [modem-stream-rtos](https://github.com/pschatzmann/TinyModem/tree/main/examples/modem-stream-rtos): the same, but decoding in a separate task.
 - [packet-modem](https://github.com/pschatzmann/TinyModem/tree/main/examples/packet-modem): reliable serial over audio with packets over MFSK.
+- [ggwave-loopback](https://github.com/pschatzmann/TinyModem/tree/main/examples/ggwave-loopback): ggwave encoder → decoder in memory.
+- [ggwave-send-i2s](https://github.com/pschatzmann/TinyModem/tree/main/examples/ggwave-send-i2s): sends ggwave messages via an I2S DAC, to be received e.g. with the Waver app.
 - [aprs-beacon](https://github.com/pschatzmann/TinyModem/tree/main/examples/aprs-beacon): sends APRS position reports.
 - [benchmark](https://github.com/pschatzmann/TinyModem/tree/main/examples/benchmark): measures the speed of the modems on your board.

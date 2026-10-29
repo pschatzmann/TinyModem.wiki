@@ -19,6 +19,7 @@ The arduino-audio-tools are taken from `../arduino-audio-tools` if that folder e
 | `TINYMODEM_PORTAUDIO` | ON | Use PortAudio if found |
 | `MINIMODEM_REFERENCE` | auto | Original minimodem for the interop tests |
 | `DIREWOLF_ATEST`, `DIREWOLF_GEN_PACKETS` | auto | direwolf tools for the AX.25 interop tests |
+| `GGWAVE_TO_FILE`, `GGWAVE_FROM_FILE` | auto | ggwave tools for the ggwave interop tests |
 
 ## Usage
 
@@ -42,6 +43,9 @@ echo "Hello" | ./build/tinymodem --tx 1200
 # APRS
 echo "N0CALL>APRS:>Hello" | ./build/tinymodem --tx -f aprs.wav aprs
 ./build/tinymodem --rx -f aprs.wav aprs
+
+# ggwave (e.g. received by the Waver app)
+echo -n "Hello" | ./build/tinymodem --tx ggwave-fast
 ```
 
 Without `--file`, transmit is interactive like minimodem: the transmission is ended when stdin pauses for more than one symbol, and `--tx-carrier` keeps the idle signal on (FSK, PSK, AX.25).
@@ -55,6 +59,7 @@ Without `--file`, transmit is interactive like minimodem: the transmission is en
 | `psk31`, `psk63`, `psk125`, `psk250`, `psk500` | [PSK](PSK) | |
 | `ofdm16`, `ofdm32`, `ofdm64` | [OFDM](OFDM) | |
 | `aprs`, `ax25` | [AX.25](AX25) | compatible with direwolf |
+| `ggwave-normal`, `ggwave-fast` (`ggwave`), `ggwave-fastest`, `ggwave-u-normal`, `ggwave-u-fast`, `ggwave-u-fastest`, `ggwave-dt-normal`, `ggwave-dt-fast`, `ggwave-dt-fastest` | [ggwave](ggwave) | compatible with ggwave |
 
 ## Options
 
@@ -67,8 +72,8 @@ Without `--file`, transmit is interactive like minimodem: the transmission is en
 | `-q`, `--quiet` | all | No status messages |
 | `--Xrxnoise {level}` | all | Testing: add uniform noise to the input |
 | `--packets` | all except AX.25 | [Packets](Packets) with CRC and Reed-Solomon error correction |
-| `--rx-one` | FSK, MFSK, PSK, OFDM | Stop after the first transmission |
-| `-M`, `--mark {freq}` | all | FSK and AX.25: mark tone, MFSK: lowest tone, PSK: carrier, OFDM: first carrier |
+| `--rx-one` | FSK, MFSK, PSK, OFDM, ggwave | Stop after the first transmission |
+| `-M`, `--mark {freq}` | all except ggwave | FSK and AX.25: mark tone, MFSK: lowest tone, PSK: carrier, OFDM: first carrier |
 | `-S`, `--space {freq}` | FSK, AX.25 | Space tone |
 | `--tx-carrier` | FSK, PSK, AX.25 | Keep the idle signal on while stdin pauses |
 | `--print-eot` | all | Print `### EOT` at the end of each transmission |
@@ -83,4 +88,4 @@ Without `--file`, transmit is interactive like minimodem: the transmission is en
 - Transmit always writes 16-bit PCM. `--float-samples` and `--lut` are accepted but have no effect.
 - `--alsa` and `--sndio` use the default PortAudio device. A device name is ignored.
 - `--Xrxnoise` adds real uniform noise. In the original, an integer division makes it a constant DC offset.
-- The modes MFSK, PSK, OFDM, AX.25 and the options `--packets` and `--kiss` are extensions.
+- The modes MFSK, PSK, OFDM, AX.25, ggwave and the options `--packets` and `--kiss` are extensions.

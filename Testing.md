@@ -4,14 +4,15 @@ cmake --build build
 cd build && ctest -j8
 ```
 
-There are four groups of tests (164 tests with all reference programs installed):
+There are five groups of tests (181 tests with all reference programs installed):
 
 | Group | Prefix | What it tests |
 |---|---|---|
 | Unit tests | `unit-` | The library in memory: encoder → decoder loopback of all modems and modes, sample rates, input formats, chunk sizes, noise, different clocks, frequency offsets, echoes, amplitude, many transmissions in a row, the codecs (Baudot, Caller-ID, UIC, Varicode, AX.25 frames, KISS), the packets, the streams (also with a receive task), and the AudioTools pipeline. Source: [tests/unit/unit-tests.cpp](https://github.com/pschatzmann/TinyModem/blob/main/tests/unit/unit-tests.cpp) |
-| CLI tests | `cli-` | `tinymodem` transmits a WAV file and decodes it again. For FSK, this is the original minimodem test suite ported to [tests/cli-test.sh](https://github.com/pschatzmann/TinyModem/blob/main/tests/cli-test.sh); the other tests cover MFSK, PSK, OFDM, AX.25, KISS and packets. |
+| CLI tests | `cli-` | `tinymodem` transmits a WAV file and decodes it again. For FSK, this is the original minimodem test suite ported to [tests/cli-test.sh](https://github.com/pschatzmann/TinyModem/blob/main/tests/cli-test.sh); the other tests cover MFSK, PSK, OFDM, AX.25, ggwave, KISS and packets. |
 | minimodem interop tests | `interop-tx-`, `interop-rx-` | The FSK CLI tests with the original minimodem on one side: `interop-tx` means we transmit and the original receives, `interop-rx` the reverse. |
 | direwolf interop tests | `interop-ax25-` | AX.25 with direwolf: direwolf decodes our frames (`tx`), we decode direwolf's frames (`rx`), and we decode direwolf's 100 frames with increasing noise (`noise`, at least 60 must be decoded). Source: [tests/ax25-interop.sh](https://github.com/pschatzmann/TinyModem/blob/main/tests/ax25-interop.sh) |
+| ggwave interop tests | `interop-ggwave-` | All 9 protocols with ggwave's tools: `ggwave-from-file` decodes our messages (`tx`), we decode the messages of `ggwave-to-file` (`rx`). Source: [tests/ggwave-interop.sh](https://github.com/pschatzmann/TinyModem/blob/main/tests/ggwave-interop.sh) |
 
 MFSK, PSK, OFDM and the packets are tested with TinyModem on both sides: there is no reference program for them. The PSK Varicode table is generated from fldigi's source, but the interoperability with fldigi is not tested.
 
@@ -48,6 +49,19 @@ The direwolf interop tests run if `atest` and `gen_packets` are found (`sudo apt
 cmake -S . -B build -DDIREWOLF_ATEST=/path/atest -DDIREWOLF_GEN_PACKETS=/path/gen_packets \
   -DDIREWOLF_LIBRARY_PATH=/path/lib
 ```
+
+The ggwave interop tests run if `ggwave-to-file` and `ggwave-from-file` are found. They are examples of [ggwave](https://github.com/ggerganov/ggwave) and are not packaged, so build them yourself. They don't need SDL2 or the git submodules, so they can be compiled directly:
+
+```sh
+git clone https://github.com/ggerganov/ggwave.git
+cd ggwave
+for t in ggwave-to-file ggwave-from-file; do
+  g++ -O2 -std=c++17 -Iinclude -Iexamples examples/$t/main.cpp examples/ggwave-common.cpp \
+    src/ggwave.cpp -o ~/.local/bin/$t -ldl -lpthread
+done
+```
+
+Or with cmake: `git clone --recursive` and `cmake -DGGWAVE_SUPPORT_SDL2=OFF`. Use `-DGGWAVE_TO_FILE=/path -DGGWAVE_FROM_FILE=/path` if they are not in the `PATH`.
 
 The CI installs both minimodem and direwolf.
 

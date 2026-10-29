@@ -5,14 +5,14 @@ TinyModem is header only: `src/TinyModem.h` includes everything, the modems are 
 Each modem consists of a configuration, an encoder and a decoder:
 
 - The encoders are derived from `ModemEncoder`, the decoders from `ModemDecoder` (both in `ModemBase.h`), which are AudioTools `AudioEncoder` and `AudioDecoder`. The base classes define the common API (`endTransmission()`, `writeIdle()`, `isCarrier()`, `isFinished()`, the status output, …).
-- Shared helpers: `ToneOutput` writes the tones of a `SoundGenerator` (FSK, MFSK, AX.25), `SampleOutput` writes calculated samples (PSK, OFDM), `PcmInput` assembles the PCM frames and extracts the selected channel, and `ByteQueue` is the receive buffer of the streams.
-- The streams are templates: `BasicModemStream<Encoder, Decoder, Config>` provides the Arduino `Stream` API, and `BasicModemStreamRTOS<Base>` adds the receive task (AudioTools `Task` and `Mutex`). `ModemStream`, `MFSKStream`, `PSKStream`, `OFDMStream`, `AX25Stream` and their RTOS versions are the concrete classes.
+- Shared helpers: `ToneOutput` writes the tones of a `SoundGenerator` (FSK, MFSK, AX.25), `SampleOutput` writes calculated samples (PSK, OFDM, ggwave), `PcmInput` assembles the PCM frames and extracts the selected channel, and `ByteQueue` is the receive buffer of the streams.
+- The streams are templates: `BasicModemStream<Encoder, Decoder, Config>` provides the Arduino `Stream` API, and `BasicModemStreamRTOS<Base>` adds the receive task (AudioTools `Task` and `Mutex`). `ModemStream`, `MFSKStream`, `PSKStream`, `OFDMStream`, `AX25Stream`, `GGWaveStream` and their RTOS versions are the concrete classes.
 - `PacketStream` works on any `Stream`, independent of the modems.
 - The command line tool works with `ModemEncoder` and `ModemDecoder`, so the same code supports all modems.
 
 All decoders work with push processing: `write()` accepts PCM data in any chunk size, and the decoding is done whenever enough samples are buffered. `flush()` / `end()` pad the input with silence so that the last transmission is completed. The streams call `write()` from `available()` / `read()`, or from a separate task in the RTOS versions. The receive queue grows when needed, so no decoded data is lost: the input is only read while less than `rx_buffer_size` bytes are waiting.
 
-The algorithms of the extensions are described in their documents: [MFSK](MFSK#how-it-works), [PSK](PSK#how-it-works), [OFDM](OFDM#how-it-works), [AX.25](AX25#how-it-works) and [packets](Packets#format).
+The algorithms of the extensions are described in their documents: [MFSK](MFSK#how-it-works), [PSK](PSK#how-it-works), [OFDM](OFDM#how-it-works), [AX.25](AX25#how-it-works), [ggwave](ggwave#how-it-works) and [packets](Packets#format).
 
 ## FSK: rewrite of minimodem
 

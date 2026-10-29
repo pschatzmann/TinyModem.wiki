@@ -1,20 +1,20 @@
-TinyModem provides five modem types: FSK, MFSK, PSK, OFDM and AX.25. Each type has several modes (e.g. `mfsk4` to `mfsk64`), which you select with `setMode()` or on the command line. All modem types have the same API (an AudioTools encoder and decoder, a `Stream` and a version which receives in a separate task) and the `tinymodem` command line tool supports all of them. Any of them can be combined with [packets](Packets) for error correction.
+TinyModem provides six modem types: FSK, MFSK, PSK, OFDM, AX.25 and ggwave. Each type has several modes (e.g. `mfsk4` to `mfsk64`), which you select with `setMode()` or on the command line. All modem types have the same API (an AudioTools encoder and decoder, a `Stream` and a version which receives in a separate task) and the `tinymodem` command line tool supports all of them. Any of them can be combined with [packets](Packets) for error correction.
 
-All modem types are audio modems: the encoder converts the data into PCM samples of an audio signal, and the decoder converts the samples back into data. The samples can be played and recorded with any audio hardware (DAC and ADC, I2S codec, sound card) or stay digital (WAV file, memory). None of them is a digital line code like a UART. They differ in how the bits are mapped to the audio signal: to the frequency of a tone (FSK, MFSK, AX.25) or to the phase of one or more carriers (PSK, OFDM).
+All modem types are audio modems: the encoder converts the data into PCM samples of an audio signal, and the decoder converts the samples back into data. The samples can be played and recorded with any audio hardware (DAC and ADC, I2S codec, sound card) or stay digital (WAV file, memory). None of them is a digital line code like a UART. They differ in how the bits are mapped to the audio signal: to the frequency of one or more tones (FSK, MFSK, AX.25, ggwave) or to the phase of one or more carriers (PSK, OFDM).
 
 ## Comparison
 
-All values were measured with the unit tests and the command line tool in a digital loopback at 8000 Hz (see [testing](Testing)). "Noise" is the level of uniform noise added in the receiver (`--Xrxnoise`) up to which the test data was decoded without errors: the higher, the more robust. Real audio paths (DAC, cable, speaker and microphone, ADC) are worse than these simulations, so leave a margin.
+All values were measured with the unit tests and the command line tool in a digital loopback at 8000 Hz (ggwave: 48000 Hz, see [testing](Testing)). "Noise" is the level of uniform noise added in the receiver (`--Xrxnoise`) up to which the test data was decoded without errors: the higher, the more robust. Real audio paths (DAC, cable, speaker and microphone, ADC) are worse than these simulations, so leave a margin.
 
-| | [FSK](FSK) 1200 | [MFSK](MFSK) 16 | [PSK](PSK) 125 | [OFDM](OFDM) 32 | [AX.25](AX25) |
-|---|---|---|---|---|---|
-| Data rate | 114 bytes/s | 62 bytes/s | 17 bytes/s (text) | 380 bytes/s | 1200 bit/s, framed |
-| Bandwidth | 1200 – 2200 Hz | 1000 – 2875 Hz | about 250 Hz | 1000 – 2940 Hz | 1200 – 2200 Hz |
-| Noise | 0.1 | 1.0 | 1.0 | 0.1 | 0.3 |
-| Different clocks of sender and receiver | about ±2.5% | ±3% | ±1% | ±0.2% | ±1% at 48 kHz, less at 8 kHz |
-| Decoder CPU on a PC (× real time) | 1000 | 1100 | 5500 | 1600 | 5600 |
-| Interoperable with | minimodem | – | PSK31 programs (untested) | – | direwolf, multimon-ng |
-| Error detection | – | – | – | – | CRC (frames with errors are dropped) |
+| | [FSK](FSK) 1200 | [MFSK](MFSK) 16 | [PSK](PSK) 125 | [OFDM](OFDM) 32 | [AX.25](AX25) | [ggwave](ggwave) fast |
+|---|---|---|---|---|---|---|
+| Data rate | 114 bytes/s | 62 bytes/s | 17 bytes/s (text) | 380 bytes/s | 1200 bit/s, framed | 23 bytes/s, messages of up to 140 bytes |
+| Bandwidth | 1200 – 2200 Hz | 1000 – 2875 Hz | about 250 Hz | 1000 – 2940 Hz | 1200 – 2200 Hz | 1875 – 6375 Hz |
+| Noise | 0.1 | 1.0 | 1.0 | 0.1 | 0.3 | 1.0 |
+| Different clocks of sender and receiver | about ±2.5% | ±3% | ±1% | ±0.2% | ±1% at 48 kHz, less at 8 kHz | ±0.3% |
+| Decoder CPU on a PC (× real time) | 1000 | 1100 | 5500 | 1600 | 5600 | 79 at 24 kHz |
+| Interoperable with | minimodem | – | PSK31 programs (untested) | – | direwolf, multimon-ng | ggwave, Waver |
+| Error detection | – | – | – | – | CRC (frames with errors are dropped) | Reed-Solomon (wrong messages are dropped) |
 
 The noise levels of OFDM refer to a quieter signal: OFDM sends at about a third of the level of the other modems, because the sum of its carriers has high peaks.
 
@@ -25,6 +25,7 @@ The noise levels of OFDM refer to a quieter signal: OFDM sends at about a third 
 - **Highest data rate over a cable or a clean audio path**: [OFDM](OFDM) with [packets](Packets), or FSK with a high baud rate if the audio path has a wide frequency range.
 - **Very weak signals in a narrow band, amateur radio keyboard chat**: [PSK](PSK).
 - **APRS position reports and packet radio**: [AX.25](AX25).
+- **Short messages to and from phones and browsers (Waver app, ggwave), or inaudible ultrasound**: [ggwave](ggwave).
 
 ## FSK (minimodem)
 
@@ -113,6 +114,23 @@ The packet radio standard of amateur radio: Bell 202 AFSK with 1200 baud, NRZI c
 - Transmitting on the radio needs an amateur radio license.
 - On the frames with increasing noise of direwolf's test, the decoder finds a few frames less than direwolf (68 against 72 of 100).
 
+## ggwave
+
+The protocol of [ggwave](https://github.com/ggerganov/ggwave): messages of up to 140 bytes with a Reed-Solomon coded length and payload between a start and an end marker. Each byte is sent as 2 of 16 tones, and 2 to 6 tones are sent at the same time. There are audible, ultrasound and dual tone (DT) protocols, each in 3 speeds.
+
+**Advantages**
+
+- Compatible with ggwave, so with the Waver app, the ggwave web demos and its bindings: tested with ggwave's tools in both directions.
+- Robust against noise, and the error correction drops wrong messages.
+- Ultrasound protocols which most people can't hear.
+
+**Disadvantages**
+
+- Slow (5 to 47 bytes/s) and only messages of up to 140 bytes.
+- Only sample rates which are a multiple of 187.5 Hz (48000, 24000), not 44100 Hz.
+- The audible protocols use tones up to 6.4 kHz.
+- The decoder needs much more CPU than the other modems.
+
 ## Packets
 
-[Packets](Packets) are not a modem but a layer on top of any of them (or a `Serial`): the data is sent in packets with a CRC and Reed-Solomon error correction. Packets which can't be corrected are dropped, so you only receive correct data. Use them with MFSK, PSK and OFDM if the data must be correct.
+[Packets](Packets) are not a modem but a layer on top of any of them (or a `Serial`): the data is sent in packets with a CRC and Reed-Solomon error correction. Packets which can't be corrected are dropped, so you only receive correct data. Use them with MFSK, PSK and OFDM if the data must be correct. ggwave and AX.25 already check their messages.

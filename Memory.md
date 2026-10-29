@@ -1,11 +1,11 @@
-Most of the memory is allocated once, in the decoder's `begin()`. It grows in proportion to the sample rate, and it's dominated by the receive buffers. Sending needs almost no memory, except with [OFDM](OFDM).
+Most of the memory is allocated once, in the decoder's `begin()`. It grows in proportion to the sample rate, and it's dominated by the receive buffers. Sending needs almost no memory, except with [OFDM](OFDM) and [ggwave](ggwave).
 
 ## Where memory is allocated
 
 | Where | What | When |
 |---|---|---|
 | Inside the object (fixed size) | Output buffer of 128 × `int16_t`, Goertzel state, [Packets](Packets) buffers, FSK `expect_*` strings | When the object is created |
-| Heap (`audio_tools::Vector`) | Decoder sample buffers, OFDM sine/cosine tables, OFDM frame | Once, in `begin()`, which reallocates when the configuration changes |
+| Heap (`audio_tools::Vector`) | Decoder sample buffers, OFDM and ggwave sine/cosine tables, OFDM frame, ggwave DFT history and candidates | Once, in `begin()`, which reallocates when the configuration changes |
 | Heap (growing) | `ByteQueue` (received bytes in the `...Stream` classes) | Grows up to about `rx_buffer_size` (default 256), then keeps its capacity |
 | Stack | OFDM decoding: about 1.5 KB of local arrays. Packet decoding: a few hundred bytes | Per call. The receive task of the `...StreamRTOS` classes has a default stack of 8 KB (see `setTaskConfig()`) |
 
@@ -23,6 +23,7 @@ The heap allocated by `begin()`, measured on the desktop. The buffers hold float
 | [PSK](PSK) | `psk31` / `psk500` | 3 / 0.2 KB | 18 / 1.2 KB | – |
 | [OFDM](OFDM) | `ofdm16` / `ofdm32` / `ofdm64` | 3.6 / 7.2 / 14 KB | 20 / 40 / 81 KB | 3.7 / 6.7 / 13 KB |
 | [AX.25](AX25) | `aprs` | 0.1 KB | 0.6 KB | – |
+| [ggwave](ggwave) | `ggwave-fast` / `ggwave-dt-fast` | – (needs ≥ 24 / 12 kHz; 24 kHz: 23 / 12.5 KB) | 27 / 16.5 KB | 8 KB |
 
 A dash means less than 100 bytes.
 
@@ -33,8 +34,9 @@ Why some modes need more memory than others:
 - **Slow FSK modes** keep about 2 characters' worth of samples. At 45 baud this is about 0.4 s of audio.
 - **MFSK** keeps the samples which are needed to find the preamble. This grows with the symbol length, and `mfsk64` has long symbols.
 - **OFDM** keeps about 4 symbols plus 2 FFT windows. The FFT size is the sample rate divided by the carrier spacing.
+- **ggwave** keeps the DFT of 96 bins (DT: 33) for the last 24 blocks of a quarter frame, the sine table of a frame and 9 candidate decoders. Only the sine table grows with the sample rate. The encoder also keeps a sine table of a frame.
 
-**Use a lower sample rate to save memory**, because all buffers scale linearly with it. 8 to 22.05 kHz is enough for all modes, because the highest tone is about 3 kHz.
+**Use a lower sample rate to save memory**, because all buffers scale linearly with it. 8 to 22.05 kHz is enough for all modes except ggwave, because the highest tone is about 3 kHz. ggwave needs 24 kHz (DT: 12 kHz, ultrasound: 48 kHz).
 
 ## PSRAM
 

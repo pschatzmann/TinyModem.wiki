@@ -6,6 +6,7 @@
   - [PSK](PSK)
   - [OFDM](OFDM)
   - [AX.25/APRS](AX25)
+  - [ggwave](ggwave)
 - [Packets](Packets)
 - [Arduino API](Arduino)
 - [Memory usage](Memory)

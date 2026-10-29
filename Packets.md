@@ -1,4 +1,4 @@
-None of the modems (except AX.25) can detect transmission errors: a wrong bit silently changes the received data. `PacketStream` adds reliability on top of any Arduino `Stream`: a `ModemStream`, `MFSKStream`, `PSKStream` or `OFDMStream`, but also a `Serial`:
+None of the modems (except AX.25 and ggwave) can detect transmission errors: a wrong bit silently changes the received data. `PacketStream` adds reliability on top of any Arduino `Stream`: a `ModemStream`, `MFSKStream`, `PSKStream` or `OFDMStream`, but also a `Serial`:
 
 - The data is sent in **packets** of up to 64 bytes.
 - Each packet has a **CRC-16** and **Reed-Solomon** parity bytes, which correct up to 8 wrong bytes per packet.
