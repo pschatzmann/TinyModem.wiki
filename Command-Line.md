@@ -53,6 +53,10 @@ echo "Hello" | ./build/tinymodem --tx -f hello.wav css9
 
 # touch tones
 echo -n "*123#" | ./build/tinymodem --tx dtmf
+
+# Morse code
+echo "CQ CQ DE N0CALL K" | ./build/tinymodem --tx morse-25
+echo "WHAT HATH GOD WROUGHT" | ./build/tinymodem --tx morse-american-15
 ```
 
 Without `--file`, transmit is interactive like minimodem: the transmission is ended when stdin pauses for more than one symbol, and `--tx-carrier` keeps the idle signal on (FSK, PSK, AX.25).
@@ -73,6 +77,7 @@ Without `--file`, transmit is interactive like minimodem: the transmission is en
 | `olivia-T-B` (e.g. `olivia-8-250`, `olivia` = `olivia-32-1000`), `contestia-T-B` (`contestia` = `contestia-8-250`) | [Olivia](Olivia) | like fldigi |
 | `css5` … `css10` (`css` = `css7`), with bandwidth e.g. `css9-500` | [CSS](CSS) | chirp spread spectrum |
 | `dtmf` | [DTMF](DTMF) | touch tones |
+| `morse`, `cw` (International, 20 wpm), `morse-N` / `cwN` (N wpm), `morse-american`, `morse-american-N` | [Morse](Morse) | International (default) and American Morse code |
 
 ## Options
 
@@ -84,9 +89,9 @@ Without `--file`, transmit is interactive like minimodem: the transmission is en
 | `-v`, `--volume {amplitude}` | all | Transmit amplitude (`E` = epsilon) |
 | `-q`, `--quiet` | all | No status messages |
 | `--Xrxnoise {level}` | all | Testing: add uniform noise to the input |
-| `--packets` | all except AX.25, Olivia and DTMF | [Packets](Packets) with CRC and Reed-Solomon error correction |
+| `--packets` | all except AX.25, Olivia, Morse and DTMF | [Packets](Packets) with CRC and Reed-Solomon error correction |
 | `--rx-one` | all except AX.25 | Stop after the first transmission |
-| `-M`, `--mark {freq}` | all except ggwave and DTMF | FSK and AX.25: mark tone, MFSK: lowest tone, PSK: carrier, OFDM: first carrier, Olivia and CSS: center frequency |
+| `-M`, `--mark {freq}` | all except ggwave and DTMF | FSK and AX.25: mark tone, MFSK: lowest tone, PSK: carrier, OFDM: first carrier, Olivia and CSS: center frequency, Morse: tone |
 | `-S`, `--space {freq}` | FSK, AX.25 | Space tone |
 | `--tx-carrier` | FSK, PSK, AX.25 | Keep the idle signal on while stdin pauses |
 | `--print-eot` | all | Print `### EOT` at the end of each transmission |
@@ -101,4 +106,4 @@ Without `--file`, transmit is interactive like minimodem: the transmission is en
 - Transmit always writes 16-bit PCM. `--float-samples` and `--lut` are accepted but have no effect.
 - `--alsa` and `--sndio` use the default PortAudio device. A device name is ignored.
 - `--Xrxnoise` adds real uniform noise. In the original, an integer division makes it a constant DC offset.
-- The modes MFSK, PSK, OFDM, AX.25, ggwave, Olivia, CSS, DTMF and the options `--packets` and `--kiss` are extensions.
+- The modes MFSK, PSK, OFDM, AX.25, ggwave, Olivia, CSS, Morse, DTMF and the options `--packets` and `--kiss` are extensions.

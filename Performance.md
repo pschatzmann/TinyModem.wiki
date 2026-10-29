@@ -2,7 +2,7 @@ The speed of the modulators and demodulators, as multiples of real time: everyth
 
 ## Microcontrollers
 
-Measured with the [benchmark](https://github.com/pschatzmann/TinyModem/tree/main/examples/benchmark) example at 8000 Hz: the values are multiples of real time, so everything above 1 is fast enough. All modes decoded all characters on all boards, except one additional (wrong) character of `qpsk125` on the RP2350.
+Measured with the [benchmark](https://github.com/pschatzmann/TinyModem/tree/main/examples/benchmark) example at 8000 Hz: the values are multiples of real time, so everything above 1 is fast enough. All modes decoded all characters on all boards (Morse was only measured on the RP2350 so far), except one additional (wrong) character of `qpsk125` on the RP2350.
 
 ### Demodulation
 
@@ -23,6 +23,8 @@ Measured with the [benchmark](https://github.com/pschatzmann/TinyModem/tree/main
 | `contestia-8-250` | 5.8 | 12 | **0.9** | 4.5 |
 | `css7` | 5.5 | 7.3 | 1.0 | 5.2 |
 | `css10` | 5.4 | 7.4 | 1.0 | 5.1 |
+| `morse` | – | – | – | 95 |
+| `morse-american` | – | – | – | 93 |
 | `dtmf` | 42 | 88 | 2.6 | 27 |
 
 ### Modulation
@@ -44,6 +46,8 @@ Measured with the [benchmark](https://github.com/pschatzmann/TinyModem/tree/main
 | `contestia-8-250` | 5.8 | 11 | 6.0 | 26 |
 | `css7` | 5.3 | 8.4 | 4.3 | 17 |
 | `css10` | 5.3 | 8.3 | 4.1 | 17 |
+| `morse` | – | – | – | 104 |
+| `morse-american` | – | – | – | 99 |
 | `dtmf` | 15 | 32 | 18 | 83 |
 
 - ESP32-S3 at 240 MHz with 8 MB octal PSRAM (FQBN `esp32:esp32:esp32s3:PSRAM=opi`), arduino-esp32 3.3.12.

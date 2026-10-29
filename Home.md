@@ -9,6 +9,7 @@
   - [ggwave](ggwave)
   - [Olivia/Contestia](Olivia)
   - [Chirp spread spectrum](CSS)
+  - [Morse code](Morse)
   - [DTMF](DTMF)
 - [Packets with error correction](Packets)
 - [Arduino API](Arduino)

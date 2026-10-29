@@ -30,6 +30,7 @@ The heap allocated by `begin()`, measured on the desktop. The buffers hold float
 | [Olivia](Olivia) | `contestia-8-250` | 20 KB | 20 KB | – |
 | [CSS](CSS) | `css5` / `css7` / `css10` | 2.6 / 11 / 112 KB | 3 / 11 / 115 KB | – |
 | [DTMF](DTMF) | `dtmf` | – | – | – |
+| [Morse](Morse) | `morse-5` / `morse` (20 wpm) / `morse-40` | 7.5 / 1.9 / 1 KB | 45 / 11 / 5.6 KB | – |
 
 A dash means less than 100 bytes.
 

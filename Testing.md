@@ -4,17 +4,17 @@ cmake --build build
 cd build && ctest -j8
 ```
 
-There are five groups of tests (166 without reference programs, about 230 with all reference programs installed):
+There are five groups of tests (175 without reference programs, about 240 with all reference programs installed):
 
 | Group | Prefix | What it tests |
 |---|---|---|
-| Unit tests | `unit-` | The library in memory: encoder → decoder loopback of all modems and modes, sample rates, input formats, chunk sizes, noise, different clocks, frequency offsets, echoes, amplitude, many transmissions in a row, the codecs (Baudot, Caller-ID, UIC, Varicode, MFSK Varicode, AX.25 frames, KISS, FX.25, IL2P, the Olivia FEC, the QPSK convolutional code, the CSS frames, Reed-Solomon), the packets, the streams (also with a receive task), and the AudioTools pipeline. Source: [tests/unit/unit-tests.cpp](https://github.com/pschatzmann/TinyModem/blob/main/tests/unit/unit-tests.cpp) |
-| CLI tests | `cli-` | `tinymodem` transmits a WAV file and decodes it again. For FSK, this is the original minimodem test suite ported to [tests/cli-test.sh](https://github.com/pschatzmann/TinyModem/blob/main/tests/cli-test.sh); the other tests cover MFSK, PSK (also QPSK and 8PSK), OFDM, AX.25 (also FX.25 and IL2P), ggwave, Olivia, Contestia, CSS, DTMF, KISS and packets. |
+| Unit tests | `unit-` | The library in memory: encoder → decoder loopback of all modems and modes, sample rates, input formats, chunk sizes, noise, different clocks, frequency offsets, echoes, amplitude, many transmissions in a row, the codecs (Baudot, Caller-ID, UIC, Varicode, MFSK Varicode, AX.25 frames, KISS, FX.25, IL2P, the Olivia FEC, the QPSK convolutional code, the CSS frames, the Morse code tables and timing, Reed-Solomon), the packets, the streams (also with a receive task), and the AudioTools pipeline. Source: [tests/unit/unit-tests.cpp](https://github.com/pschatzmann/TinyModem/blob/main/tests/unit/unit-tests.cpp) |
+| CLI tests | `cli-` | `tinymodem` transmits a WAV file and decodes it again. For FSK, this is the original minimodem test suite ported to [tests/cli-test.sh](https://github.com/pschatzmann/TinyModem/blob/main/tests/cli-test.sh); the other tests cover MFSK, PSK (also QPSK and 8PSK), OFDM, AX.25 (also FX.25 and IL2P), ggwave, Olivia, Contestia, CSS, Morse code, DTMF, KISS and packets. |
 | minimodem interop tests | `interop-tx-`, `interop-rx-` | The FSK CLI tests with the original minimodem on one side: `interop-tx` means we transmit and the original receives, `interop-rx` the reverse. |
 | direwolf interop tests | `interop-ax25-` | AX.25 with direwolf: direwolf decodes our frames (`tx`), we decode direwolf's frames (`rx`), and we decode direwolf's 100 frames with increasing noise (`noise`, at least 60 must be decoded). The same in both directions with FX.25 (`fx25-tx`, `fx25-rx`) and IL2P (`il2p-tx`, `il2p-rx`): the tests check that direwolf reports the frames as FX.25 or IL2P, and that we decoded them as such. Source: [tests/ax25-interop.sh](https://github.com/pschatzmann/TinyModem/blob/main/tests/ax25-interop.sh) |
 | ggwave interop tests | `interop-ggwave-` | All 9 protocols with ggwave's tools: `ggwave-from-file` decodes our messages (`tx`), we decode the messages of `ggwave-to-file` (`rx`). Source: [tests/ggwave-interop.sh](https://github.com/pschatzmann/TinyModem/blob/main/tests/ggwave-interop.sh) |
 
-MFSK, PSK, OFDM, Olivia, CSS, DTMF and the packets are tested with TinyModem on both sides: there is no reference program for them in the tests. The PSK Varicode tables, the QPSK and 8PSK constellations and the Olivia/Contestia waveform and FEC follow fldigi's source code, but the interoperability with fldigi itself is not tested.
+MFSK, PSK, OFDM, Olivia, CSS, Morse code, DTMF and the packets are tested with TinyModem on both sides: there is no reference program for them in the tests. The PSK Varicode tables, the QPSK and 8PSK constellations and the Olivia/Contestia waveform and FEC follow fldigi's source code, but the interoperability with fldigi itself is not tested.
 
 Run a single test with `ctest -R unit-noise --output-on-failure`, or call the programs directly:
 

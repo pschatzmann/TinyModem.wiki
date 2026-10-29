@@ -14,9 +14,10 @@ Each modem type has the same set of classes:
 | [ggwave](ggwave) | `GGWaveConfig` | `GGWaveEncoder` | `GGWaveDecoder` | `GGWaveStream` | `GGWaveStreamRTOS` |
 | [Olivia](Olivia) | `OliviaConfig` | `OliviaEncoder` | `OliviaDecoder` | `OliviaStream` | `OliviaStreamRTOS` |
 | [CSS](CSS) | `CSSConfig` | `CSSEncoder` | `CSSDecoder` | `CSSStream` | `CSSStreamRTOS` |
+| [Morse](Morse) | `MorseConfig` | `MorseEncoder` | `MorseDecoder` | `MorseStream` | `MorseStreamRTOS` |
 | [DTMF](DTMF) | `DTMFConfig` | `DTMFEncoder` | `DTMFDecoder` | `DTMFStream` | `DTMFStreamRTOS` |
 
-- **Configuration**: extends the AudioTools `AudioInfo` (`sample_rate`, `channels`, `bits_per_sample`). `setMode()` selects a predefined mode (e.g. `"1200"`, `"mfsk16"`, `"psk31"`, `"qpsk63"`, `"ofdm32"`, `"aprs"`, `"il2p"`, `"ggwave-fast"`, `"olivia-8-250"`, `"css7"`, `"dtmf"`): call it first and then change individual fields. The default sample rate is 48000 Hz.
+- **Configuration**: extends the AudioTools `AudioInfo` (`sample_rate`, `channels`, `bits_per_sample`). `setMode()` selects a predefined mode (e.g. `"1200"`, `"mfsk16"`, `"psk31"`, `"qpsk63"`, `"ofdm32"`, `"aprs"`, `"il2p"`, `"ggwave-fast"`, `"olivia-8-250"`, `"css7"`, `"morse-american"`, `"dtmf"`): call it first and then change individual fields. The default sample rate is 48000 Hz.
 - **Encoder**: converts the written data into 16-bit PCM audio. An AudioTools `AudioEncoder` (base class `ModemEncoder`).
 - **Decoder**: converts PCM audio (8, 16 or 32 bit, 1 to 8 channels) into data. An AudioTools `AudioDecoder` (base class `ModemDecoder`).
 - **Stream**: an Arduino `Stream` with both: `print()` transmits, `read()` receives (template `BasicModemStream`).
@@ -35,6 +36,7 @@ In addition:
 | `OliviaCodec` | The Walsh-Hadamard error correction of Olivia and Contestia |
 | `CSSFrame` | The frame format of CSS |
 | `DTMFKeys` | The tones of the DTMF keys |
+| `MorseCode` | The International and American Morse code tables and timing |
 | `RSCodec` (`GGWaveRS`) | Reed-Solomon code with lengths defined at runtime (first root α⁰ for ggwave and IL2P, α¹ for FX.25) |
 | `SampleRateConverter`, `SimpleFFT` | Sample rate conversion with a windowed sinc filter and a radix-2 FFT (Olivia, CSS) |
 
