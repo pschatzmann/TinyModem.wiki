@@ -18,7 +18,7 @@ The arduino-audio-tools are taken from `../arduino-audio-tools` if that folder e
 | `TINYMODEM_BUILD_TESTS` | ON | Build the tests |
 | `TINYMODEM_PORTAUDIO` | ON | Use PortAudio if found |
 | `MINIMODEM_REFERENCE` | auto | Original minimodem for the interop tests |
-| `DIREWOLF_ATEST`, `DIREWOLF_GEN_PACKETS` | auto | direwolf tools for the AX.25 interop tests |
+| `DIREWOLF_ATEST`, `DIREWOLF_GEN_PACKETS` | auto | direwolf tools for the AX.25, FX.25 and IL2P interop tests |
 | `GGWAVE_TO_FILE`, `GGWAVE_FROM_FILE` | auto | ggwave tools for the ggwave interop tests |
 
 ## Usage
@@ -46,6 +46,13 @@ echo "N0CALL>APRS:>Hello" | ./build/tinymodem --tx -f aprs.wav aprs
 
 # ggwave (e.g. received by the Waver app)
 echo -n "Hello" | ./build/tinymodem --tx ggwave-fast
+
+# weak signals
+echo "CQ de N0CALL" | ./build/tinymodem --tx -f cq.wav olivia-8-250
+echo "Hello" | ./build/tinymodem --tx -f hello.wav css9
+
+# touch tones
+echo -n "*123#" | ./build/tinymodem --tx dtmf
 ```
 
 Without `--file`, transmit is interactive like minimodem: the transmission is ended when stdin pauses for more than one symbol, and `--tx-carrier` keeps the idle signal on (FSK, PSK, AX.25).
@@ -56,10 +63,16 @@ Without `--file`, transmit is interactive like minimodem: the transmission is en
 |---|---|---|
 | `1200`, `300`, any number, `rtty`, `tdd`, `same`, `V.21`, `callerid`, `uic-train`, `uic-ground` | [FSK](FSK) | compatible with minimodem |
 | `mfsk4`, `mfsk8`, `mfsk16`, `mfsk32`, `mfsk64` | [MFSK](MFSK) | |
-| `psk31`, `psk63`, `psk125`, `psk250`, `psk500` | [PSK](PSK) | |
+| `psk31`, `psk63`, `psk125`, `psk250`, `psk500` | [PSK](PSK) | BPSK like fldigi |
+| `qpsk31`, `qpsk63`, `qpsk125`, `qpsk250`, `qpsk500` | [PSK](PSK) | QPSK with FEC like fldigi |
+| `8psk125`, `8psk250`, `8psk500`, `8psk1000` | [PSK](PSK) | 8PSK without FEC like fldigi |
 | `ofdm16`, `ofdm32`, `ofdm64` | [OFDM](OFDM) | |
 | `aprs`, `ax25` | [AX.25](AX25) | compatible with direwolf |
+| `fx25`, `fx25-32`, `fx25-64`, `il2p` | [AX.25](AX25) | FX.25 and IL2P, compatible with direwolf (the receiver decodes all formats in every AX.25 mode) |
 | `ggwave-normal`, `ggwave-fast` (`ggwave`), `ggwave-fastest`, `ggwave-u-normal`, `ggwave-u-fast`, `ggwave-u-fastest`, `ggwave-dt-normal`, `ggwave-dt-fast`, `ggwave-dt-fastest` | [ggwave](ggwave) | compatible with ggwave |
+| `olivia-T-B` (e.g. `olivia-8-250`, `olivia` = `olivia-32-1000`), `contestia-T-B` (`contestia` = `contestia-8-250`) | [Olivia](Olivia) | like fldigi |
+| `css5` … `css10` (`css` = `css7`), with bandwidth e.g. `css9-500` | [CSS](CSS) | chirp spread spectrum |
+| `dtmf` | [DTMF](DTMF) | touch tones |
 
 ## Options
 
@@ -71,9 +84,9 @@ Without `--file`, transmit is interactive like minimodem: the transmission is en
 | `-v`, `--volume {amplitude}` | all | Transmit amplitude (`E` = epsilon) |
 | `-q`, `--quiet` | all | No status messages |
 | `--Xrxnoise {level}` | all | Testing: add uniform noise to the input |
-| `--packets` | all except AX.25 | [Packets](Packets) with CRC and Reed-Solomon error correction |
-| `--rx-one` | FSK, MFSK, PSK, OFDM, ggwave | Stop after the first transmission |
-| `-M`, `--mark {freq}` | all except ggwave | FSK and AX.25: mark tone, MFSK: lowest tone, PSK: carrier, OFDM: first carrier |
+| `--packets` | all except AX.25, Olivia and DTMF | [Packets](Packets) with CRC and Reed-Solomon error correction |
+| `--rx-one` | all except AX.25 | Stop after the first transmission |
+| `-M`, `--mark {freq}` | all except ggwave and DTMF | FSK and AX.25: mark tone, MFSK: lowest tone, PSK: carrier, OFDM: first carrier, Olivia and CSS: center frequency |
 | `-S`, `--space {freq}` | FSK, AX.25 | Space tone |
 | `--tx-carrier` | FSK, PSK, AX.25 | Keep the idle signal on while stdin pauses |
 | `--print-eot` | all | Print `### EOT` at the end of each transmission |
@@ -88,4 +101,4 @@ Without `--file`, transmit is interactive like minimodem: the transmission is en
 - Transmit always writes 16-bit PCM. `--float-samples` and `--lut` are accepted but have no effect.
 - `--alsa` and `--sndio` use the default PortAudio device. A device name is ignored.
 - `--Xrxnoise` adds real uniform noise. In the original, an integer division makes it a constant DC offset.
-- The modes MFSK, PSK, OFDM, AX.25, ggwave and the options `--packets` and `--kiss` are extensions.
+- The modes MFSK, PSK, OFDM, AX.25, ggwave, Olivia, CSS, DTMF and the options `--packets` and `--kiss` are extensions.

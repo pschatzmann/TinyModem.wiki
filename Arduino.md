@@ -12,8 +12,11 @@ Each modem type has the same set of classes:
 | [OFDM](OFDM) | `OFDMConfig` | `OFDMEncoder` | `OFDMDecoder` | `OFDMStream` | `OFDMStreamRTOS` |
 | [AX.25](AX25) | `AX25Config` | `AX25Encoder` | `AX25Decoder` | `AX25Stream` | `AX25StreamRTOS` |
 | [ggwave](ggwave) | `GGWaveConfig` | `GGWaveEncoder` | `GGWaveDecoder` | `GGWaveStream` | `GGWaveStreamRTOS` |
+| [Olivia](Olivia) | `OliviaConfig` | `OliviaEncoder` | `OliviaDecoder` | `OliviaStream` | `OliviaStreamRTOS` |
+| [CSS](CSS) | `CSSConfig` | `CSSEncoder` | `CSSDecoder` | `CSSStream` | `CSSStreamRTOS` |
+| [DTMF](DTMF) | `DTMFConfig` | `DTMFEncoder` | `DTMFDecoder` | `DTMFStream` | `DTMFStreamRTOS` |
 
-- **Configuration**: extends the AudioTools `AudioInfo` (`sample_rate`, `channels`, `bits_per_sample`). `setMode()` selects a predefined mode (e.g. `"1200"`, `"mfsk16"`, `"psk31"`, `"ofdm32"`, `"aprs"`, `"ggwave-fast"`): call it first and then change individual fields. The default sample rate is 48000 Hz.
+- **Configuration**: extends the AudioTools `AudioInfo` (`sample_rate`, `channels`, `bits_per_sample`). `setMode()` selects a predefined mode (e.g. `"1200"`, `"mfsk16"`, `"psk31"`, `"qpsk63"`, `"ofdm32"`, `"aprs"`, `"il2p"`, `"ggwave-fast"`, `"olivia-8-250"`, `"css7"`, `"dtmf"`): call it first and then change individual fields. The default sample rate is 48000 Hz.
 - **Encoder**: converts the written data into 16-bit PCM audio. An AudioTools `AudioEncoder` (base class `ModemEncoder`).
 - **Decoder**: converts PCM audio (8, 16 or 32 bit, 1 to 8 channels) into data. An AudioTools `AudioDecoder` (base class `ModemDecoder`).
 - **Stream**: an Arduino `Stream` with both: `print()` transmits, `read()` receives (template `BasicModemStream`).
@@ -26,8 +29,14 @@ In addition:
 | `PacketStream`, `PacketEncoder`, `PacketDecoder` | [Packets](Packets) with CRC and Reed-Solomon error correction over any `Stream` |
 | `AX25Frame` | Conversion between AX.25 frames, the text format and KISS |
 | `FSKToneGenerator` | Default tone generator of the FSK, MFSK and AX.25 encoders, see [tone generator](#tone-generator) |
-| `Varicode` | The PSK31 Varicode |
-| `GGWaveRS` | Reed-Solomon code with lengths defined at runtime, as used by ggwave |
+| `Varicode`, `MFSKVaricode` | The PSK31 Varicode and the MFSK Varicode (8PSK) |
+| `QPSKCode` | The convolutional code of QPSK with the Viterbi decoder |
+| `FX25`, `IL2P` | The AX.25 frame formats with Reed-Solomon error correction |
+| `OliviaCodec` | The Walsh-Hadamard error correction of Olivia and Contestia |
+| `CSSFrame` | The frame format of CSS |
+| `DTMFKeys` | The tones of the DTMF keys |
+| `RSCodec` (`GGWaveRS`) | Reed-Solomon code with lengths defined at runtime (first root α⁰ for ggwave and IL2P, α¹ for FX.25) |
+| `SampleRateConverter`, `SimpleFFT` | Sample rate conversion with a windowed sinc filter and a radix-2 FFT (Olivia, CSS) |
 
 ## Audio hardware
 
@@ -153,9 +162,9 @@ With a stream, use `modem.getEncoder().setGenerator(sine)`. The generator must s
 
 The memory grows with the sample rate: use the lowest sample rate your hardware and the mode support. The encoders need less than 1 KB (OFDM: 1 KB for the DFT tables and the frame of 512 bytes, ggwave: 4 KB at 24000 Hz for the sine table). The RTOS streams need a task stack (8 KB by default) in addition, and packets about 650 bytes of stack.
 
-Decoding speed on a PC at 8000 Hz (× real time): FSK 1200 1000, `mfsk16` 1100, `mfsk64` 300, `psk125` 5500, `ofdm32` 1600, `aprs` 5600. ggwave is much slower: `ggwave-fast` 79 at 24000 Hz. A microcontroller is much slower: run the [benchmark](https://github.com/pschatzmann/TinyModem/tree/main/examples/benchmark) example, which measures the modems on your board. Use a recent version of the arduino-audio-tools: older versions compute double precision `sin()`/`cos()` in the Goertzel filter for each block, which is slow on MCUs without a double precision FPU (FSK, MFSK).
+The speed of the modems on a PC and on microcontrollers (ESP32-S3, ESP32-P4) is documented in [Performance](Performance). Run the [benchmark](https://github.com/pschatzmann/TinyModem/tree/main/examples/benchmark) example to check your board.
 
-The library needs `float` math and `vsnprintf` with `%f` support (for the status messages). It compiles for ESP32 and RP2040, but it hasn't been tested on real hardware yet. AVR boards don't have enough RAM.
+The library needs `float` math and `vsnprintf` with `%f` support (for the status messages). It runs on ESP32-S3, ESP32-P4, RP2040 and RP2350 (see [Performance](Performance); the RP2040 is too slow for Olivia) and compiles for the other ESP32 variants. The objects of the Olivia and CSS decoders and of the AX.25 decoder are 2.4 to 2.9 KB: avoid many of them as local variables in `loop()` (8 KB stack), declare them as globals or allocate them with `new`. AVR boards don't have enough RAM.
 
 ## Troubleshooting
 

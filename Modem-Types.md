@@ -1,6 +1,6 @@
-TinyModem provides six modem types: FSK, MFSK, PSK, OFDM, AX.25 and ggwave. Each type has several modes (e.g. `mfsk4` to `mfsk64`), which you select with `setMode()` or on the command line. All modem types have the same API (an AudioTools encoder and decoder, a `Stream` and a version which receives in a separate task) and the `tinymodem` command line tool supports all of them. Any of them can be combined with [packets](Packets) for error correction.
+TinyModem provides nine modem types: FSK, MFSK, PSK (with QPSK and 8PSK), OFDM, AX.25 (with FX.25 and IL2P), ggwave, Olivia/Contestia, chirp spread spectrum (CSS) and DTMF. Each type has several modes (e.g. `mfsk4` to `mfsk64`), which you select with `setMode()` or on the command line. All modem types have the same API (an AudioTools encoder and decoder, a `Stream` and a version which receives in a separate task) and the `tinymodem` command line tool supports all of them. Any of them can be combined with [packets](Packets) for error correction.
 
-All modem types are audio modems: the encoder converts the data into PCM samples of an audio signal, and the decoder converts the samples back into data. The samples can be played and recorded with any audio hardware (DAC and ADC, I2S codec, sound card) or stay digital (WAV file, memory). None of them is a digital line code like a UART. They differ in how the bits are mapped to the audio signal: to the frequency of one or more tones (FSK, MFSK, AX.25, ggwave) or to the phase of one or more carriers (PSK, OFDM).
+All modem types are audio modems: the encoder converts the data into PCM samples of an audio signal, and the decoder converts the samples back into data. The samples can be played and recorded with any audio hardware (DAC and ADC, I2S codec, sound card) or stay digital (WAV file, memory). None of them is a digital line code like a UART. They differ in how the bits are mapped to the audio signal: to the frequency of one or more tones (FSK, MFSK, AX.25, ggwave, Olivia, DTMF), to the phase of one or more carriers (PSK, OFDM) or to the start frequency of a chirp (CSS).
 
 ## Comparison
 
@@ -16,6 +16,16 @@ All values were measured with the unit tests and the command line tool in a digi
 | Interoperable with | minimodem | – | PSK31 programs (untested) | – | direwolf, multimon-ng | ggwave, Waver |
 | Error detection | – | – | – | – | CRC (frames with errors are dropped) | Reed-Solomon (wrong messages are dropped) |
 
+| | [Olivia](Olivia) 32-1000 | [CSS](CSS) 7 | [DTMF](DTMF) | [PSK](PSK) QPSK125 / 8PSK125 | [AX.25](AX25) FX.25 / IL2P |
+|---|---|---|---|---|---|
+| Data rate | 2.4 characters/s (7 bit text) | 55 bit/s raw, about 5 bytes/s in frames | 7 keys/s | 17 / about 40 characters/s | 1200 bit/s, framed |
+| Bandwidth | 1000 – 2000 Hz | 1000 – 2000 Hz | 697 – 1633 Hz | about 250 Hz | 1200 – 2200 Hz |
+| Noise | 6.0 | 3.0 (`css9`: 6.0) | 1.0 | 1.0 / 0.5 | 0.6 / 0.5 |
+| Different clocks of sender and receiver | ±0.2% | ±0.3% (`css10`: ±0.05%) | ±1.5% (frequency) | ±0.5% | like AX.25 |
+| Decoder CPU on a PC (× real time) | 270 | 780 | more than 400 | 6000 / 2000 | like AX.25 |
+| Interoperable with | fldigi (untested) | – | telephones, DTMF decoders | fldigi (untested) | direwolf |
+| Error detection | – (strong FEC) | CRC and Reed-Solomon | – | – (QPSK: FEC) | CRC and Reed-Solomon |
+
 The noise levels of OFDM refer to a quieter signal: OFDM sends at about a third of the level of the other modems, because the sum of its carriers has high peaks.
 
 ## Which modem type should I use?
@@ -26,6 +36,10 @@ The noise levels of OFDM refer to a quieter signal: OFDM sends at about a third 
 - **Very weak signals in a narrow band, amateur radio keyboard chat**: [PSK](PSK).
 - **APRS position reports and packet radio**: [AX.25](AX25).
 - **Short messages to and from phones and browsers (Waver app, ggwave), or inaudible ultrasound**: [ggwave](ggwave).
+- **Keyboard chat with extremely weak signals, compatible with fldigi**: [Olivia](Olivia) (Contestia is faster).
+- **Very weak signals with your own data, framed with error correction**: [CSS](CSS) (`css9` or `css10` for the weakest signals).
+- **APRS and packet radio over a noisy channel**: [AX.25](AX25) with FX.25 (compatible with normal receivers) or IL2P.
+- **Telephones, radio remote control, touch tones**: [DTMF](DTMF).
 
 ## FSK (minimodem)
 
@@ -79,6 +93,8 @@ Binary phase shift keying of a single carrier like PSK31: a 0 bit is a phase rev
 - The receiver only finds the signal if its frequency is close to the carrier (±10 Hz for PSK31, ±30 Hz for PSK125).
 - Phase distortions of the audio path (e.g. echoes) are a problem.
 
+QPSK31 to QPSK500 add a convolutional code (rate 1/2) with a Viterbi decoder at the same speed, 8PSK125 to 8PSK1000 transmit 3 bits per symbol for higher speed with a good signal. See [PSK](PSK).
+
 ## OFDM
 
 Orthogonal frequency division multiplexing: the data is sent in parallel on 16 to 64 carriers with differential QPSK (2 bits per carrier). Each symbol starts with a cyclic prefix, which absorbs echoes. A frame starts with a sync symbol (Schmidl & Cox) and a reference symbol and contains up to 512 bytes.
@@ -114,6 +130,8 @@ The packet radio standard of amateur radio: Bell 202 AFSK with 1200 baud, NRZI c
 - Transmitting on the radio needs an amateur radio license.
 - On the frames with increasing noise of direwolf's test, the decoder finds a few frames less than direwolf (68 against 72 of 100).
 
+FX.25 and IL2P add Reed-Solomon error correction: FX.25 can still be received by normal AX.25 receivers, IL2P is shorter and more robust. The receiver decodes all three formats. See [AX.25](AX25).
+
 ## ggwave
 
 The protocol of [ggwave](https://github.com/ggerganov/ggwave): messages of up to 140 bytes with a Reed-Solomon coded length and payload between a start and an end marker. Each byte is sent as 2 of 16 tones, and 2 to 6 tones are sent at the same time. There are audible, ultrasound and dual tone (DT) protocols, each in 3 speeds.
@@ -131,6 +149,50 @@ The protocol of [ggwave](https://github.com/ggerganov/ggwave): messages of up to
 - The audible protocols use tones up to 6.4 kHz.
 - The decoder needs much more CPU than the other modems.
 
+## Olivia and Contestia
+
+MFSK with 2 to 256 tones and a strong forward error correction (Walsh-Hadamard codes spread over blocks of 64 symbols), like in fldigi. Contestia is the faster variant for upper case text.
+
+**Advantages**
+
+- Extremely robust: decodes about 12 dB below the noise.
+- The same signal as fldigi; the receiver finds the timing and the frequency itself.
+
+**Disadvantages**
+
+- Very slow (1 to 5 characters per second) and only text.
+- Needs more CPU and memory (about 30 KB for `olivia-32-1000`).
+- Random characters in pure noise.
+
+## Chirp spread spectrum (CSS)
+
+Like LoRa in the audio band: each symbol is a chirp over the bandwidth, which starts at one of 2^SF frequencies and carries SF bits. The data is sent in frames with a length header, a CRC and Reed-Solomon error correction.
+
+**Advantages**
+
+- Very robust: `css9` decodes about 12 dB below the noise, and each step of the spreading factor gains about 2.5 dB.
+- Robust against frequency offsets and different clocks; tested over the air from speaker to microphone.
+
+**Disadvantages**
+
+- Slow (10 to 156 bit/s) and frames: there is a delay until a frame is full or `flush()` is called.
+- The receiver needs an FFT of 2 × 2^SF points per symbol.
+- Not compatible with LoRa or other programs.
+
+## DTMF
+
+The touch tones of telephones: each of the 16 keys is the sum of a row and a column tone.
+
+**Advantages**
+
+- Understood by telephones, radios and DTMF decoder chips.
+- Robust and simple, all tones below 1700 Hz.
+
+**Disadvantages**
+
+- Only 16 characters (0-9, *, #, A-D), about 7 per second.
+- No error detection.
+
 ## Packets
 
-[Packets](Packets) are not a modem but a layer on top of any of them (or a `Serial`): the data is sent in packets with a CRC and Reed-Solomon error correction. Packets which can't be corrected are dropped, so you only receive correct data. Use them with MFSK, PSK and OFDM if the data must be correct. ggwave and AX.25 already check their messages.
+[Packets](Packets) are not a modem but a layer on top of any of them (or a `Serial`): the data is sent in packets with a CRC and Reed-Solomon error correction. Packets which can't be corrected are dropped, so you only receive correct data. Use them with MFSK, PSK, OFDM and CSS if the data must be correct. ggwave, AX.25 and CSS already check their messages (packets add the splitting of long data). Olivia and DTMF only transmit text.
