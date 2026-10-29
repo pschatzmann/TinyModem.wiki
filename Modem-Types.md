@@ -12,7 +12,7 @@ All values were measured with the unit tests and the command line tool in a digi
 | Bandwidth | 1200 – 2200 Hz | 1000 – 2875 Hz | about 250 Hz | 1000 – 2940 Hz | 1200 – 2200 Hz | 1875 – 6375 Hz |
 | Noise | 0.1 | 1.0 | 1.0 | 0.1 | 0.3 | 1.0 |
 | Different clocks of sender and receiver | about ±2.5% | ±3% | ±1% | ±0.2% | ±1% at 48 kHz, less at 8 kHz | ±0.3% |
-| Decoder CPU on a PC (× real time) | 1000 | 1100 | 5500 | 1600 | 5600 | 79 at 24 kHz |
+| Decoder CPU on a PC (× real time) | 4700 | 1600 | 6900 | 1800 | 1600 | 79 at 24 kHz |
 | Interoperable with | minimodem | – | PSK31 programs (untested) | – | direwolf, multimon-ng | ggwave, Waver |
 | Error detection | – | – | – | – | CRC (frames with errors are dropped) | Reed-Solomon (wrong messages are dropped) |
 
@@ -22,7 +22,7 @@ All values were measured with the unit tests and the command line tool in a digi
 | Bandwidth | 1000 – 2000 Hz | 1000 – 2000 Hz | about 30 Hz at 700 Hz | 697 – 1633 Hz | about 250 Hz | 1200 – 2200 Hz |
 | Noise | 6.0 | 3.0 (`css9`: 6.0) | 2.0 | 1.0 | 1.0 / 0.5 | 0.6 / 0.5 |
 | Different clocks of sender and receiver | ±0.2% | ±0.3% (`css10`: ±0.05%) | follows the speed (0.6 – 1.6 ×), ±15 Hz | ±1.5% (frequency) | ±0.5% | like AX.25 |
-| Decoder CPU on a PC (× real time) | 270 | 780 | 12000 | more than 400 | 6000 / 2000 | like AX.25 |
+| Decoder CPU on a PC (× real time) | 230 | 900 | 11000 | 7500 | 5100 / 5000 (8PSK250) | 2900 / 1600 |
 | Interoperable with | fldigi (untested) | – | CW programs and operators (by ear) | telephones, DTMF decoders | fldigi (untested) | direwolf |
 | Error detection | – (strong FEC) | CRC and Reed-Solomon | – | – | – (QPSK: FEC) | CRC and Reed-Solomon |
 

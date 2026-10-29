@@ -88,4 +88,4 @@ Measured with the unit tests and the command line tool at 8000 Hz:
 | Noise without errors (20 wpm) | 2.0 (5 wpm: 2.0, 40 wpm: 1.0) | 1.5 |
 | Frequency offset (20 wpm) | ±15 Hz | not measured |
 
-Noise without a signal doesn't produce characters. On a PC the decoder runs about 12000 times faster than real time, on the RP2350 about 95 times (see [Performance](Performance)). It needs 2 KB at 8000 Hz and 11 KB at 48000 Hz (20 wpm): the memory grows with the unit length and the sample rate.
+Noise without a signal doesn't produce characters. The decoder runs about 11000 times faster than real time on a PC, 130 times on the ESP32-S3, 320 times on the ESP32-P4, 95 times on the RP2350 and 14 times on the RP2040 (without floating point unit) (see [Performance](Performance)). It needs 2 KB at 8000 Hz and 11 KB at 48000 Hz (20 wpm): the memory grows with the unit length and the sample rate.
